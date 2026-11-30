@@ -19,6 +19,7 @@
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.0.0",
     "better-sqlite3": "^12.0.0",
+    "cron-parser": "^5.10.7",
     "hono": "^4.11.9",
     "semver": "^7.8.6",
     "typescript": "^5.7.0",
