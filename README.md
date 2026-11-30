@@ -57,7 +57,11 @@ Claude Code (selected machine)                 bb-server                        
   time (`retry-after`, else `anthropic-ratelimit-unified-reset`, else 5 hours) and
   the same request is retried once on fallback. While primary is held everything
   goes to fallback; when the hold expires traffic returns to primary. If both are
-  limited the upstream `429` is returned. Holds are persisted, so a server restart
+  limited the proxy returns a `429` whose `retry-after` and
+  `anthropic-ratelimit-unified-*` reset headers carry the **earliest** hold-until of
+  the two accounts, so BB's provider retry schedules the retry for when the first
+  account is usable again. If both holds are already active it answers locally
+  without calling upstream. Holds are persisted, so a server restart
   keeps them.
 - A request is only retried before any response byte reaches the client. A stream
   that fails after it started is passed through as-is.

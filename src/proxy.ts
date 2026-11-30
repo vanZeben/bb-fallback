@@ -99,6 +99,58 @@ function errorResponse(status: number, message: string): Response {
   );
 }
 
+/** Soonest end of the two holds. Only meaningful while both accounts are held. */
+function earliestHold(state: HoldState): { name: AccountName; until: number } {
+  return state.heldUntil.primary <= state.heldUntil.fallback
+    ? { name: "primary", until: state.heldUntil.primary }
+    : { name: "fallback", until: state.heldUntil.fallback };
+}
+
+function bothHeld(state: HoldState, at: number): boolean {
+  return isHeld(state, "primary", at) && isHeld(state, "fallback", at);
+}
+
+/**
+ * Headers that make a 429 read as a subscription-window limit with a known
+ * reset. They round-trip through parseHoldUntil: retry-after is seconds
+ * (ceil, min 1) and the unified resets are epoch seconds.
+ */
+function resetHeaders(untilMs: number, at: number): Headers {
+  const epoch = String(Math.ceil(untilMs / 1000));
+  const headers = new Headers();
+  headers.set("retry-after", String(Math.max(1, Math.ceil((untilMs - at) / 1000))));
+  headers.set("anthropic-ratelimit-unified-status", "rejected");
+  headers.set("anthropic-ratelimit-unified-reset", epoch);
+  headers.set("anthropic-ratelimit-unified-5h-status", "rejected");
+  headers.set("anthropic-ratelimit-unified-5h-reset", epoch);
+  return headers;
+}
+
+function bothLimitedMessage(untilMs: number): string {
+  return `Both Claude accounts are rate limited; the earliest frees up at ${new Date(untilMs).toISOString()}`;
+}
+
+/** A locally built 429, used when both accounts are held and upstream would only refuse. */
+function synthesized429(untilMs: number, at: number): Response {
+  const headers = resetHeaders(untilMs, at);
+  headers.set("content-type", "application/json");
+  headers.set("cache-control", "no-store");
+  return Response.json(
+    { type: "error", error: { type: "rate_limit_error", message: bothLimitedMessage(untilMs) } },
+    { status: 429, headers },
+  );
+}
+
+/** Upstream's 429 with its conflicting reset headers swapped for the earliest hold's. */
+function rewrite429(upstream: Response, untilMs: number, at: number): Response {
+  const response = passThrough(upstream);
+  for (const name of [...response.headers.keys()]) {
+    if (name === "retry-after" || name.startsWith("anthropic-ratelimit-unified-")) response.headers.delete(name);
+  }
+  for (const [name, value] of resetHeaders(untilMs, at)) response.headers.set(name, value);
+  return response;
+}
+
 function passThrough(upstream: Response): Response {
   const headers = new Headers(upstream.headers);
   for (const name of DROPPED_RESPONSE_HEADERS) headers.delete(name);
@@ -148,6 +200,19 @@ export function createProxy(deps: ProxyDeps): Proxy {
     if (current.lastUsed !== name) await persist({ ...current, lastUsed: name });
   }
 
+  /** Called with a real upstream 429 after holds are recorded. */
+  async function bothLimitedResponse(upstream: Response): Promise<Response> {
+    const current = await state();
+    const at = now();
+    if (!bothHeld(current, at)) return passThrough(upstream); // one account still usable
+    const earliest = earliestHold(current);
+    await persist({
+      ...current,
+      lastError: { at, account: null, message: bothLimitedMessage(earliest.until) },
+    });
+    return rewrite429(upstream, earliest.until, at);
+  }
+
   return {
     async handle(request) {
       const url = new URL(request.url);
@@ -178,6 +243,23 @@ export function createProxy(deps: ProxyDeps): Proxy {
         });
       };
 
+      const bothConfigured = config.tokens.primary !== null && config.tokens.fallback !== null;
+
+      // Both holds active: upstream would only refuse, so answer locally with the
+      // earliest reset. An expired earliest hold falls through to pickAccount.
+      if (bothConfigured) {
+        const current = await state();
+        const at = now();
+        if (bothHeld(current, at)) {
+          const earliest = earliestHold(current);
+          await persist({
+            ...current,
+            lastError: { at, account: null, message: bothLimitedMessage(earliest.until) },
+          });
+          return synthesized429(earliest.until, at);
+        }
+      }
+
       const first = pickAccount(await state(), now());
       let response: Response | null;
       try {
@@ -200,8 +282,11 @@ export function createProxy(deps: ProxyDeps): Proxy {
           try {
             const retry = await send(second);
             if (retry !== null) {
-              if (retry.status === 429) await hold(second, retry.headers);
-              else await noteUsed(second);
+              if (retry.status === 429) {
+                await hold(second, retry.headers);
+                return bothLimitedResponse(retry);
+              }
+              await noteUsed(second);
               return passThrough(retry);
             }
           } catch (error) {
@@ -211,7 +296,7 @@ export function createProxy(deps: ProxyDeps): Proxy {
             return errorResponse(502, "Fallback proxy could not reach Anthropic");
           }
         }
-        return passThrough(response); // both limited: surface upstream's 429
+        return bothLimitedResponse(response); // surface a 429 carrying the earliest reset
       }
 
       await noteUsed(first);

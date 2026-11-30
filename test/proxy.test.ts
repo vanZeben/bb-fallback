@@ -141,10 +141,10 @@ describe("failover", () => {
     expect(up.calls).toHaveLength(2);
     expect(store.state.heldUntil.primary).toBe(T0 + 60_000);
     expect(store.state.heldUntil.fallback).toBe(T0 + 120_000);
-    // Both held: the next request goes to the one that frees up first, with no extra retry.
-    await proxy.handle(req());
-    expect(up.calls).toHaveLength(3);
-    expect(up.calls[2].token).toBe(PRIMARY);
+    // Both held and unexpired: the next request is answered locally, upstream is not called.
+    const again = await proxy.handle(req());
+    expect(again.status).toBe(429);
+    expect(up.calls).toHaveLength(2);
   });
 
   it("does not retry non-429 errors", async () => {
@@ -168,6 +168,79 @@ describe("failover", () => {
     await proxy.release("primary");
     await proxy.handle(req());
     expect(up.calls[0].token).toBe(PRIMARY);
+  });
+});
+
+describe("both accounts limited", () => {
+  const epoch = (ms: number) => String(Math.ceil(ms / 1000));
+  const expectResetHeaders = (res: Response, untilMs: number, at = T0) => {
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe(String(Math.max(1, Math.ceil((untilMs - at) / 1000))));
+    expect(res.headers.get("anthropic-ratelimit-unified-status")).toBe("rejected");
+    expect(res.headers.get("anthropic-ratelimit-unified-reset")).toBe(epoch(untilMs));
+    expect(res.headers.get("anthropic-ratelimit-unified-5h-status")).toBe("rejected");
+    expect(res.headers.get("anthropic-ratelimit-unified-5h-reset")).toBe(epoch(untilMs));
+  };
+
+  it("reports primary's earlier reset when fallback's 429 carries a later one", async () => {
+    const primaryUntil = T0 + 3600_000;
+    const up = fakeUpstream([
+      () => limited({ "retry-after": "3600" }),
+      () => limited({ "retry-after": "14400", "anthropic-ratelimit-unified-reset": epoch(T0 + 14_400_000), "anthropic-ratelimit-unified-7d-status": "rejected" }),
+    ]);
+    const { proxy, store } = makeProxy(up.fetch);
+    const res = await proxy.handle(req());
+    expectResetHeaders(res, primaryUntil);
+    expect(res.headers.get("anthropic-ratelimit-unified-7d-status")).toBeNull();
+    expect((await res.json()).error.type).toBe("rate_limit_error");
+    expect(store.state.lastError?.message).toMatch(/Both Claude accounts are rate limited; the earliest frees up at/);
+  });
+
+  it("reports fallback's reset when it is earlier than primary's", async () => {
+    const fallbackUntil = T0 + 1800_000;
+    const up = fakeUpstream([() => limited({ "retry-after": "7200" }), () => limited({ "retry-after": "1800" })]);
+    const { proxy } = makeProxy(up.fetch);
+    expectResetHeaders(await proxy.handle(req()), fallbackUntil);
+  });
+
+  it("covers a 429 on primary while fallback is already held", async () => {
+    const store = { state: { ...emptyState(), heldUntil: { primary: 0, fallback: T0 + 600_000 } } };
+    const up = fakeUpstream([() => limited({ "retry-after": "7200" })]);
+    const { proxy } = makeProxy(up.fetch, { store });
+    // fallback is held, so primary is tried; its later reset must not win
+    expectResetHeaders(await proxy.handle(req()), T0 + 600_000);
+    expect(up.calls).toHaveLength(1);
+  });
+
+  it("answers locally with the earliest reset when both holds are active on arrival", async () => {
+    const store = { state: { ...emptyState(), heldUntil: { primary: T0 + 21_600_000, fallback: T0 + 36_540_000 } } };
+    const up = fakeUpstream([ok]);
+    const { proxy } = makeProxy(up.fetch, { store });
+    const res = await proxy.handle(req());
+    expect(up.calls).toHaveLength(0);
+    expectResetHeaders(res, T0 + 21_600_000);
+    expect(await res.json()).toEqual({
+      type: "error",
+      error: { type: "rate_limit_error", message: expect.stringContaining("Both Claude accounts are rate limited") },
+    });
+  });
+
+  it("round-trips: the reported reset parses back to the earliest hold", async () => {
+    const { parseHoldUntil } = await import("../src/state.js");
+    const store = { state: { ...emptyState(), heldUntil: { primary: T0 + 5000, fallback: T0 + 9000 } } };
+    const { proxy } = makeProxy(fakeUpstream([ok]).fetch, { store });
+    const res = await proxy.handle(req());
+    expect(parseHoldUntil(res.headers, T0)).toBe(T0 + 5000);
+  });
+
+  it("uses the account with the earliest hold once it has expired", async () => {
+    let now = T0;
+    const store = { state: { ...emptyState(), heldUntil: { primary: T0 + 1000, fallback: T0 + 60_000 } } };
+    const up = fakeUpstream([ok]);
+    const { proxy } = makeProxy(up.fetch, { store, now: () => now });
+    now = T0 + 2000;
+    expect((await proxy.handle(req())).status).toBe(200);
+    expect(up.calls.map((c) => c.token)).toEqual([PRIMARY]);
   });
 });
 

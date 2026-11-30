@@ -64,8 +64,9 @@ none, bb drops the variable and warns in the thread, and that thread uses its lo
 2. The proxy answers `503` if routing is disabled and `401` if the hub token doesn't match
    (compared in constant time).
 3. It buffers the request body so the request can be replayed.
-4. It picks the account: the primary unless it is held, otherwise the fallback. If both are held,
-   the one whose hold ends first is tried, so a stale hold heals itself.
+4. It picks the account: the primary unless it is held, otherwise the fallback. If both are held
+   and neither hold has ended, the proxy answers `429` itself without calling upstream (see
+   below). If the earliest hold has ended, that account is tried, so a stale hold heals itself.
 5. It builds the upstream headers from an allowlist of the inbound ones (`accept`, `content-type`,
    `user-agent`, `x-app`, and anything starting with `anthropic-` or `x-stainless-`), adds the
    `oauth-2025-04-20` beta flag to `anthropic-beta`, sets `Authorization: Bearer <account token>`
@@ -125,3 +126,13 @@ only says whether each is configured.
   failure for them.
 - Using more than one Claude account is your responsibility under Anthropic's terms for your
   plans.
+
+## Retry timing when both accounts are limited
+
+BB's provider retry reads the reset time from the `429` that reaches Claude Code. When both
+accounts are limited the proxy therefore returns a subscription-style `429` (a
+`rate_limit_error` body) with `retry-after` (seconds, rounded up, at least 1),
+`anthropic-ratelimit-unified-status: rejected`, `anthropic-ratelimit-unified-reset` and the
+`-5h-` status/reset pair, all set to the **earliest** hold-until across the two accounts. A real
+upstream `429` has its conflicting `retry-after` and `anthropic-ratelimit-unified-*` headers
+replaced; a request that arrives while both holds are active is answered locally.
