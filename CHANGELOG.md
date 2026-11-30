@@ -4,6 +4,10 @@ All notable changes to Claude Fallback are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Keep claude.ai connectors on routed machines. The hub token now goes in an `x-fallback-hub` header (`ANTHROPIC_CUSTOM_HEADERS`) instead of `ANTHROPIC_AUTH_TOKEN`, which Claude Code treats as an auth source and which switched off every claude.ai connector (Drive, Gmail, ElevenLabs). The machine's own claude.ai login is never forwarded upstream. `bb fallback connectors off` restores the old behaviour.
+
 ## [Unreleased]
 
 ### Fixed

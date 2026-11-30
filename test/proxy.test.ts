@@ -286,3 +286,12 @@ describe("streaming", () => {
     expect(store.state.heldUntil.primary).toBe(0);
   });
 });
+
+
+import { presentedToken as _pt } from "../src/proxy.js";
+describe("presentedToken header mode", () => {
+  it("prefers x-fallback-hub over the machine's own Authorization", () => {
+    const h = new Headers({ authorization: "Bearer users-claude-ai-oauth", "x-fallback-hub": "hub" });
+    expect(_pt(h)).toBe("hub");
+  });
+});
