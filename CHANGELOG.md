@@ -6,6 +6,7 @@ All notable changes to Claude Fallback are recorded here. The format follows
 
 ## Unreleased
 
+- Tokens survive reinstalls. Secrets are mirrored to `~/.config/bb-fallback/secrets.json` (0600; override with `BB_FALLBACK_SECRETS_FILE`) on the bb server and restored on start if bb dropped them, so a remove + reinstall no longer means re-entering both tokens. Clearing a token clears it from the mirror too.
 - Keep claude.ai connectors on routed machines. The hub token now goes in an `x-fallback-hub` header (`ANTHROPIC_CUSTOM_HEADERS`) instead of `ANTHROPIC_AUTH_TOKEN`, which Claude Code treats as an auth source and which switched off every claude.ai connector (Drive, Gmail, ElevenLabs). The machine's own claude.ai login is never forwarded upstream. `bb fallback connectors off` restores the old behaviour.
 
 ## [Unreleased]

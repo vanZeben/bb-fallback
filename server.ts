@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { cliCommand, defineCli, PluginCliError, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { decideEnv, proxyBasePath } from "./src/env.js";
 import { createProxy, type ProxyConfig } from "./src/proxy.js";
+import { missingFromSettings, mirrorPath, readMirror, writeMirror } from "./src/mirror.js";
 import { isHeld, normalizeState, pickAccount, type AccountName } from "./src/state.js";
 
 const CONFIG_KEY = "config";
@@ -27,7 +28,26 @@ export default async function plugin(bb: BbPluginApi) {
     hubToken: { type: "string", label: "Hub token", secret: true, description: "Generated automatically; machines present it to the proxy." },
   });
 
+  // Restore anything bb dropped (a remove + reinstall wipes plugin secrets)
+  // from the durable mirror, then keep the mirror in step.
+  const mirrorFile = mirrorPath();
+  const syncMirror = async (values: Record<string, unknown>) => {
+    try {
+      await writeMirror(mirrorFile, values as never);
+    } catch (error) {
+      bb.log.warn(`could not write secrets mirror: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
   let initial = await settings.get();
+  const restore = missingFromSettings(initial, await readMirror(mirrorFile));
+  if (Object.keys(restore).length > 0) {
+    try {
+      initial = await settings.experimental_set(restore);
+      bb.log.info(`restored ${Object.keys(restore).join(", ")} from the secrets mirror`);
+    } catch (error) {
+      bb.log.error(`could not restore secrets: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   if (!initial.hubToken) {
     try {
       initial = await settings.experimental_set({ hubToken: randomBytes(32).toString("hex") });
@@ -36,6 +56,7 @@ export default async function plugin(bb: BbPluginApi) {
       bb.log.error(`could not store hub token: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+  await syncMirror(initial);
 
   const readConfig = async (): Promise<StoredConfig> => {
     const raw = await bb.storage.kv.get<Partial<StoredConfig>>(CONFIG_KEY);
@@ -130,7 +151,7 @@ export default async function plugin(bb: BbPluginApi) {
 
   async function setToken(name: AccountName, token: string | null) {
     const key = name === "primary" ? "primaryToken" : "fallbackToken";
-    await settings.experimental_set({ [key]: token });
+    await syncMirror(await settings.experimental_set({ [key]: token }));
     if (token !== null) await proxy.release(name); // a new token starts unheld
   }
 

@@ -147,6 +147,7 @@ last error: 2026-11-30T16:20:04.211Z 429 from primary; held until 2026-11-30T21:
 ## Security
 
 - The Claude tokens are plugin secrets: 0600 files in the plugin's data directory, never in kv storage, logs, CLI output or any machine's environment.
+- A copy is kept in `~/.config/bb-fallback/secrets.json` on the bb server (0600, override with `BB_FALLBACK_SECRETS_FILE`) so tokens survive a plugin reinstall. Delete that file to forget them for good.
 - Machines present a random hub token. A request without it gets `401`, and the check is constant-time.
 - The proxy talks only to `api.anthropic.com` and forwards only an allowlist of request headers.
 - Using more than one Claude account, and routing subscription tokens through a proxy, is your responsibility under Anthropic's terms for your plans.
