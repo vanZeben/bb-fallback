@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-labelledby="t d">
+  <title id="t">How a request travels</title>
+  <desc id="d">Claude Code on a selected machine sends its Anthropic request to the bb server, using the hub token. The Fallback plugin checks the hub token, picks the primary account unless it is held, swaps in that account's token and forwards the request to api.anthropic.com. The response streams back. The Claude tokens stay on the server.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#171d29"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#56606d"/></marker>
+    <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b041"/></marker>
+  </defs>
+  <rect width="1280" height="520" rx="20" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="48" y="44" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">HOW A REQUEST TRAVELS</text>
+    <rect x="30" y="110" width="210" height="280" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="135" y="148.1" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="middle">Claude Code</text>
+    <text x="135" y="168.3" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">selected machine</text>
+    <rect x="47.0" y="197.0" width="176" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="135" y="221.7" font-size="11.5" font-weight="400" fill="#e6edf3" text-anchor="middle">ANTHROPIC_BASE_URL</text>
+    <text x="135" y="236.6" font-size="11.5" font-weight="400" fill="#e6edf3" text-anchor="middle">= your bb server</text>
+    <rect x="47.0" y="277.0" width="176" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="135" y="301.7" font-size="11.5" font-weight="400" fill="#e6edf3" text-anchor="middle">ANTHROPIC_AUTH_TOKEN</text>
+    <text x="135" y="316.6" font-size="11.5" font-weight="400" fill="#e6edf3" text-anchor="middle">= hub token</text>
+    <rect x="320" y="100" width="670" height="300" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="655" y="140.1" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="middle">bb server · fallback plugin</text>
+    <rect x="345.0" y="183.0" width="160" height="84" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <rect x="345.0" y="193.0" width="4" height="64" rx="2" fill="#f5b041"/>
+    <text x="425" y="221.2" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">1  Check the</text>
+    <text x="425" y="238.1" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">hub token</text>
+    <rect x="575.0" y="183.0" width="160" height="84" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <rect x="575.0" y="193.0" width="4" height="64" rx="2" fill="#f5b041"/>
+    <text x="655" y="221.2" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">2  Pick the account:</text>
+    <text x="655" y="238.1" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">primary unless held</text>
+    <rect x="805.0" y="183.0" width="160" height="84" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="885" y="221.2" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">3  Swap in that</text>
+    <text x="885" y="238.1" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">account's token</text>
+    <path d="M505 225 L575 225" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M735 225 L805 225" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="425.0" y="320.0" width="460" height="40" rx="20.0" fill="#1c2330" stroke="#2f3846"/>
+    <text x="655" y="344.7" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="middle">Primary and fallback tokens live here, as plugin secrets</text>
+    <rect x="1040" y="150" width="210" height="200" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="1145" y="202.1" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="middle">Anthropic</text>
+    <text x="1145" y="222.3" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">api.anthropic.com</text>
+    <rect x="1070.0" y="254.0" width="150" height="44" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="1145" y="272.5" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">/v1/messages</text>
+    <text x="1145" y="288.1" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">/v1/models</text>
+    <path d="M240 225 L345 225" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="292" y="209.3" font-size="12" font-weight="600" fill="#8b949e" text-anchor="middle">hub token</text>
+    <path d="M965 225 L1040 225" fill="none" stroke="#f5b041" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+    <text x="1002" y="209.3" font-size="12" font-weight="600" fill="#8b949e" text-anchor="middle">real token</text>
+    <path d="M1040 305 L990 305" fill="none" stroke="#56606d" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M320 305 L240 305" fill="none" stroke="#56606d" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="280" y="321.8" font-size="11" font-weight="600" fill="#8b949e" text-anchor="middle">response</text>
+    <text x="280" y="336.1" font-size="11" font-weight="600" fill="#8b949e" text-anchor="middle">streamed</text>
+    <rect x="380.0" y="410.0" width="520" height="40" rx="20.0" fill="#1c2330" stroke="#2f3846"/>
+    <text x="640" y="434.7" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="middle">429 from the primary? See the failover sequence</text>
+    <text x="640" y="494.7" font-size="13" font-weight="400" fill="#6e7681" text-anchor="middle">Machines never see a Claude token. Their threads present only the hub token, which works only against your bb server.</text>
+  </g>
+</svg>

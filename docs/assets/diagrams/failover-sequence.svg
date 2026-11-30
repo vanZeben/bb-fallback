@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="700" viewBox="0 0 1280 700" role="img" aria-labelledby="t d">
+  <title id="t">A failover, step by step</title>
+  <desc id="d">Claude Code posts a request to the Fallback proxy with the hub token. The proxy forwards it to the primary account with the primary token. The primary returns a 429 with reset headers. The proxy holds the primary until the reset time, then sends the same request to the fallback account with the fallback token. The fallback returns a 200 that streams back to Claude Code, so the thread carries on. While the hold lasts, requests go straight to the fallback; when it ends, traffic returns to the primary.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#171d29"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#56606d"/></marker>
+    <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b041"/></marker>
+  </defs>
+  <rect width="1280" height="700" rx="20" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="48" y="44" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">A FAILOVER, STEP BY STEP</text>
+    <rect x="70.0" y="64.0" width="200" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="170" y="97.4" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="middle">Claude Code</text>
+    <text x="170" y="132.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">selected machine</text>
+    <path d="M170 142V660" stroke="#2a313c" stroke-width="2" stroke-dasharray="4 6"/>
+    <rect x="400.0" y="64.0" width="200" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="500" y="97.4" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="middle">Fallback proxy</text>
+    <text x="500" y="132.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">bb server</text>
+    <path d="M500 142V660" stroke="#2a313c" stroke-width="2" stroke-dasharray="4 6"/>
+    <rect x="730.0" y="64.0" width="200" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="830" y="97.4" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="middle">Primary account</text>
+    <text x="830" y="132.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">api.anthropic.com</text>
+    <path d="M830 142V660" stroke="#2a313c" stroke-width="2" stroke-dasharray="4 6"/>
+    <rect x="1030.0" y="64.0" width="200" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="1130" y="97.4" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="middle">Fallback account</text>
+    <text x="1130" y="132.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">api.anthropic.com</text>
+    <path d="M1130 142V660" stroke="#2a313c" stroke-width="2" stroke-dasharray="4 6"/>
+    <path d="M176 170 L494 170" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="335.0" y="161" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">1  POST /v1/messages (hub token)</text>
+    <path d="M506 226 L824 226" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="665.0" y="217" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">2  same request, primary token</text>
+    <path d="M824 282 L506 282" fill="none" stroke="#56606d" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="665.0" y="273" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">3  429 + reset headers</text>
+    <rect x="330" y="316" width="340" height="58" rx="12" fill="#1c2330" stroke="#f5b041"/>
+    <text x="500" y="341.4" font-size="12.5" font-weight="600" fill="#e6edf3" text-anchor="middle">4  Hold the primary until the reset time</text>
+    <text x="500" y="357.6" font-size="12.5" font-weight="600" fill="#e6edf3" text-anchor="middle">(retry-after, else unified reset, else 5 h)</text>
+    <path d="M506 418 L1124 418" fill="none" stroke="#f5b041" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+    <text x="815.0" y="409" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">5  same request again, fallback token</text>
+    <path d="M1124 474 L506 474" fill="none" stroke="#56606d" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="815.0" y="465" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">6  200, streamed</text>
+    <path d="M494 530 L176 530" fill="none" stroke="#56606d" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="335.0" y="521" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">7  200, streamed: the thread carries on</text>
+    <rect x="140.0" y="588.0" width="1000" height="44" rx="22.0" fill="#1c2330" stroke="#2f3846"/>
+    <text x="640" y="614.9" font-size="13.5" font-weight="600" fill="#e6edf3" text-anchor="middle">While the hold lasts, every request goes straight to the fallback. When it ends, traffic returns to the primary.</text>
+  </g>
+</svg>

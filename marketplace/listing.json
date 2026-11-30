@@ -1,0 +1,7 @@
+{
+  "description": "Keeps a Claude Code thread running when your primary Claude account hits its usage limit, by carrying on with the same request on a second account. It proxies Claude Code's Anthropic traffic for the self-hosted machines you pick and nothing else: machines you don't list keep their own login. When the primary returns a 429, it holds the primary until the reset time Anthropic reports and retries that request on your fallback account, then returns to the primary when the hold ends. Both accounts use long-lived tokens from `claude setup-token`, stored as bb plugin secrets that never reach the machines or the logs. Set up and checked from the `bb fallback` command; there is no app UI.",
+  "tags": ["claude-code", "failover", "rate-limits", "usage-limits", "claude", "proxy", "accounts", "reliability", "tokens"],
+  "category": "agents-and-providers",
+  "secondaryCategories": ["token-usage-and-limits"],
+  "author": { "name": "vanZeben", "github": "vanZeben", "url": "https://github.com/vanZeben" }
+}

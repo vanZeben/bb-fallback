@@ -1,0 +1,250 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  verify:
+    runs-on: arc-bb-fallback
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Check the tag format
+        id: meta
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Tag \"$TAG\" is not vX.Y.Z (optionally with a pre-release suffix)."
+            exit 1
+          fi
+          pre=false
+          if [ "$RELEASE_PRERELEASE" = "true" ] || printf '%s' "$TAG" | grep -q -- '-'; then pre=true; fi
+          {
+            echo "tag=$TAG"
+            echo "version=${TAG#v}"
+            echo "prerelease=$pre"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.meta.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the tag matches package.json
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$pkg" ]; then
+            echo "::error::Tag $TAG does not match package.json version $pkg at the tagged commit. Delete this release and the tag $TAG, merge the version bump pull request, then publish the release again. Never move a published tag."
+            exit 1
+          fi
+
+      # better-sqlite3 (a dev dependency for the tests) ships no prebuilt binaries, so npm ci
+      # compiles it. GitHub-hosted runners have a compiler; the self-hosted runner image may not.
+      - name: Ensure a C/C++ toolchain
+        run: |
+          if ! command -v make >/dev/null || ! command -v g++ >/dev/null; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential
+          fi
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - name: Install the pinned bb CLI
+        run: npm i -g "bb-app@$(cat .github/bb-version)"
+      - name: Build
+        run: bb plugin build
+      - name: Build from a clean production install
+        run: |
+          set -euo pipefail
+          clean="$RUNNER_TEMP/clean-build"
+          mkdir -p "$clean"
+          tar --exclude=./node_modules --exclude=./.git --exclude=./dist -cf - . | tar -xf - -C "$clean"
+          cd "$clean"
+          npm ci --omit=dev --ignore-scripts
+          bb plugin build
+
+  marketplace:
+    needs: verify
+    if: needs.verify.outputs.prerelease != 'true'
+    runs-on: arc-bb-fallback
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.verify.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # The sync script needs only plain JavaScript dependencies: skip native builds.
+      - run: npm ci --ignore-scripts
+
+      - name: Ensure the GitHub CLI
+        run: |
+          if ! command -v gh >/dev/null; then
+            v=2.63.2
+            mkdir -p "$HOME/.local/gh"
+            curl -fsSL "https://github.com/cli/cli/releases/download/v${v}/gh_${v}_linux_amd64.tar.gz" | tar -xz -C "$HOME/.local/gh" --strip-components=1
+            echo "$HOME/.local/gh/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Clone the marketplace and generate the entry
+        id: sync
+        run: |
+          set -euo pipefail
+          # Full history: the marketplace build reads entry addition dates from git.
+          git clone https://github.com/get-bb/marketplace.git "$RUNNER_TEMP/marketplace"
+          node scripts/marketplace-sync.mjs --tag "$TAG" --marketplace "$RUNNER_TEMP/marketplace" > "$RUNNER_TEMP/sync.json"
+          cat "$RUNNER_TEMP/sync.json"
+          echo "needs_pr=$(node -p "require('$RUNNER_TEMP/sync.json').needsPullRequest")" >> "$GITHUB_OUTPUT"
+
+      - name: No marketplace change needed
+        if: steps.sync.outputs.needs_pr != 'true'
+        run: |
+          {
+            echo "## Release ${TAG} verified"
+            echo
+            echo "The marketplace entry does not need to change. Users receive ${TAG} through the entry's existing version range with \`bb plugin update\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check for the release token
+        id: token
+        env:
+          RELEASE_TOKEN: ${{ secrets.FALLBACK_RELEASE_TOKEN }}
+        run: |
+          if [ -n "$RELEASE_TOKEN" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+      # Without the token the release is still complete: users get it through the entry's version
+      # range once the entry exists. Only the marketplace pull request is left, for the listing's
+      # author to open by hand (docs/RELEASING.md, "Without the release token").
+      - name: Marketplace pull request needed (no release token)
+        if: steps.sync.outputs.needs_pr == 'true' && steps.token.outputs.present != 'true'
+        run: |
+          set -euo pipefail
+          reasons=$(node -p "require('$RUNNER_TEMP/sync.json').reasons.map((r) => '- ' + r).join('\n')")
+          author=$(node -p "require('./marketplace/listing.json').author.github")
+          echo "::notice title=Marketplace pull request not opened::FALLBACK_RELEASE_TOKEN is not set. Open the marketplace pull request for ${TAG} by hand from the ${author} account: see docs/RELEASING.md."
+          {
+            echo "## Release ${TAG} verified: marketplace pull request still to open"
+            echo
+            echo "The marketplace entry needs a pull request:"
+            echo
+            echo "${reasons}"
+            echo
+            echo "\`FALLBACK_RELEASE_TOKEN\` is not set, so this workflow did not open it. Open it from the **${author}** account (the listing's \`author.github\`), as [docs/RELEASING.md](${{ github.server_url }}/${{ github.repository }}/blob/main/docs/RELEASING.md#without-the-release-token) describes:"
+            echo
+            echo '```sh'
+            echo "git clone --depth 1 --branch ${TAG} ${{ github.server_url }}/${{ github.repository }}.git fallback"
+            echo "(cd fallback && npm ci --ignore-scripts)"
+            echo "git clone https://github.com/get-bb/marketplace.git marketplace"
+            echo "node fallback/scripts/marketplace-sync.mjs --repo fallback --tag ${TAG} --marketplace marketplace"
+            echo '```'
+            echo
+            echo "Then commit only this plugin's files in \`marketplace\`, run its \`npm run build\` and \`npm run check\`, push to your fork and open the pull request."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the marketplace pull request
+        if: steps.sync.outputs.needs_pr == 'true' && steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FALLBACK_RELEASE_TOKEN }}
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The repository secret FALLBACK_RELEASE_TOKEN is not set. The marketplace pull request needs it. See docs/RELEASING.md (Secrets)."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/marketplace"
+          gh auth setup-git
+          gh repo fork get-bb/marketplace --clone=false
+          owner=$(gh api user --jq .login)
+          git remote add fork "https://github.com/${owner}/marketplace.git"
+          branch="fallback-v${VERSION}"
+          git checkout -b "$branch"
+
+          # Only this plugin's files may change.
+          git add -A -- entries/fallback.json 'icons/fallback-*' overview/fallback.md screenshots/fallback
+          if [ -n "$(git status --porcelain | grep -v '^[AMDR] ' || true)" ]; then
+            echo "::error::Unexpected changes outside this plugin's files:"
+            git status --porcelain
+            exit 1
+          fi
+          git -c user.name="$owner" -c user.email="${owner}@users.noreply.github.com" commit -m "Update Claude Fallback to v${VERSION}"
+
+          # The marketplace build reads entry dates from git, so it runs on the committed tree.
+          npm ci --ignore-scripts
+          npm run build
+          npm run check
+
+          git push --force fork "$branch"
+          reasons=$(node -p "require('$RUNNER_TEMP/sync.json').reasons.map((r) => '- ' + r).join('\n')")
+          range=$(node -p "require('$RUNNER_TEMP/sync.json').entry.source.git.range")
+          shots=$(node -p "const s = require('$RUNNER_TEMP/sync.json').entry.screenshots || []; s.length ? s.map((p) => '- \`' + p + '\`').join('\n') : '- none in this update'")
+          files=$(git show --stat --format= HEAD | sed 's/^/    /')
+          body=$(cat <<EOF
+          Updates the Claude Fallback listing for release ${TAG}.
+
+          **What it does:** proxies Claude Code's Anthropic API traffic for selected self-hosted bb machines and, when the primary Claude account hits a usage limit (429), retries on a fallback account so the thread keeps going. See the entry description and \`overview/fallback.md\`.
+
+          **Why a pull request is needed:**
+          ${reasons}
+
+          **Source:** https://github.com/vanZeben/bb-fallback.git, range \`${range}\`. Release: ${RELEASE_URL}
+
+          **Plugin checks** (release workflow, at the tag): \`npm test\`, \`npm run typecheck\`, \`bb plugin build\`, and a build from a clean production-only install.
+
+          **Marketplace checks** (this branch): \`npm ci --ignore-scripts\`, \`npm run build\`, \`npm run check\`.
+
+          **Permissions and security:** a standard full-trust bb plugin, server side only (no app UI). It registers an HTTP proxy for Anthropic's \`/v1/messages\`, \`/v1/messages/count_tokens\` and \`/v1/models\` (authenticated by a per-plugin hub token), contributes environment variables to Claude Code threads on machines you list, and makes outbound requests to api.anthropic.com. Claude tokens from \`claude setup-token\` are kept as bb plugin secrets and never reach the machines, logs or CLI output. Machines not on the allowlist are untouched. Using more than one Claude account is the user's responsibility under Anthropic's terms.
+
+          **Screenshots:**
+          ${shots}
+
+          **Overview:** copied from \`PLUGIN_OVERVIEW.md\` in the plugin repository.
+
+          Changed files:
+          ${files}
+
+          Generated by \`scripts/marketplace-sync.mjs\` in vanZeben/bb-fallback (\`docs/RELEASING.md\`).
+          EOF
+          )
+          url=$(gh pr create --repo get-bb/marketplace --base main --head "${owner}:${branch}" \
+            --title "Update Claude Fallback to v${VERSION}" --body "$body")
+          {
+            echo "## Marketplace pull request opened"
+            echo
+            echo "$url"
+            echo
+            echo "$reasons"
+          } >> "$GITHUB_STEP_SUMMARY"

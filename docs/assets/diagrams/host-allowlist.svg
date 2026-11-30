@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="t d">
+  <title id="t">Only the machines you list are routed</title>
+  <desc id="d">For each Claude Code thread the plugin decides what environment to contribute. If routing is enabled, the machine is on the host allowlist and both account tokens are set, the thread gets the proxy base URL, the hub token, tool search and the first-party flag, and runs through the Fallback proxy: primary first, fallback on a 429. Any other machine gets nothing and keeps its own Claude login, talking to Anthropic directly.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#171d29"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#56606d"/></marker>
+    <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b041"/></marker>
+  </defs>
+  <rect width="1280" height="560" rx="20" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="48" y="44" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">ONLY THE MACHINES YOU LIST ARE ROUTED</text>
+    <rect x="60" y="70" width="1160" height="150" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="84" y="104" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">ENV DECISION, PER CLAUDE CODE THREAD</text>
+    <rect x="100.0" y="118.0" width="200" height="64" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <rect x="100.0" y="128.0" width="4" height="44" rx="2" fill="#f5b041"/>
+    <text x="200" y="145.9" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">Routing</text>
+    <text x="200" y="164.1" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">enabled?</text>
+    <rect x="370.0" y="118.0" width="200" height="64" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <rect x="370.0" y="128.0" width="4" height="44" rx="2" fill="#f5b041"/>
+    <text x="470" y="145.9" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">Machine on the</text>
+    <text x="470" y="164.1" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">host allowlist?</text>
+    <rect x="640.0" y="118.0" width="200" height="64" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <rect x="640.0" y="128.0" width="4" height="44" rx="2" fill="#f5b041"/>
+    <text x="740" y="145.9" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">Both account</text>
+    <text x="740" y="164.1" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">tokens set?</text>
+    <path d="M300 150 L370 150" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="335" y="140" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">yes</text>
+    <path d="M570 150 L640 150" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="605" y="140" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">yes</text>
+    <path d="M840 150 L920 150" fill="none" stroke="#f5b041" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+    <text x="880" y="140" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">yes</text>
+    <rect x="940.0" y="118.0" width="240" height="64" rx="32.0" fill="#f5b041" stroke="#f5b041"/>
+    <text x="1060" y="138.2" font-size="12.5" font-weight="600" fill="#1a1205" text-anchor="middle">Thread gets the proxy env:</text>
+    <text x="1060" y="154.5" font-size="12.5" font-weight="600" fill="#1a1205" text-anchor="middle">base URL, hub token,</text>
+    <text x="1060" y="170.8" font-size="12.5" font-weight="600" fill="#1a1205" text-anchor="middle">tool search, first-party flag</text>
+    <rect x="60" y="250" width="560" height="260" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="84" y="284" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">ON THE LIST</text>
+    <rect x="90.0" y="322.0" width="200" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="190" y="345.9" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">Machine A</text>
+    <text x="190" y="364.1" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">(allowlisted)</text>
+    <rect x="390.0" y="322.0" width="180" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="480" y="355.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">Fallback proxy</text>
+    <path d="M290 350 L390 350" fill="none" stroke="#f5b041" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrowA)"/>
+    <text x="340" y="338" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">hub token</text>
+    <text x="340" y="434.9" font-size="13.5" font-weight="600" fill="#e6edf3" text-anchor="middle">Primary first, fallback on a 429.</text>
+    <text x="340" y="462.5" font-size="12.5" font-weight="400" fill="#8b949e" text-anchor="middle">Restart the thread to pick it up.</text>
+    <rect x="660" y="250" width="560" height="260" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="684" y="284" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">NOT ON THE LIST</text>
+    <rect x="680.0" y="322.0" width="180" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="770" y="345.9" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">Machine B</text>
+    <text x="770" y="364.1" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="middle">(not listed)</text>
+    <rect x="1010.0" y="322.0" width="200" height="56" rx="12" fill="#1c2330" stroke="#2f3846"/>
+    <text x="1110" y="346.2" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">Anthropic, with that</text>
+    <text x="1110" y="363.1" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">machine's own login</text>
+    <path d="M860 350 L1010 350" fill="none" stroke="#56606d" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="935" y="338" font-size="13" font-weight="600" fill="#8b949e" text-anchor="middle">no env</text>
+    <text x="940" y="434.9" font-size="13.5" font-weight="600" fill="#e6edf3" text-anchor="middle">No env variables, no proxy, no change.</text>
+    <text x="940" y="462.5" font-size="12.5" font-weight="400" fill="#8b949e" text-anchor="middle">Same as before you installed the plugin.</text>
+  </g>
+</svg>

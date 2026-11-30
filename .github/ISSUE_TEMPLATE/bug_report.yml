@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work the way the docs say it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste a Claude token, the hub token or a real machine id.** Replace them with `<redacted>`. For a security problem, don't open an issue: use [private reporting](https://github.com/vanZeben/bb-fallback/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Plugin and bb versions
+      description: "`bb plugin list` shows both; `bb --version` shows bb."
+      placeholder: fallback 0.1.0, bb 0.50.1
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `bb fallback status`
+      description: "Safe to paste: it shows whether tokens are set, never their values. Replace machine ids if you'd rather not share them."
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Relevant lines from `bb plugin logs fallback`. Remove anything private."
+      render: text

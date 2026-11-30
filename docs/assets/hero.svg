@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600" role="img" aria-labelledby="t d">
+  <title id="t">Claude Fallback</title>
+  <desc id="d">Claude Fallback for bb: when the primary Claude account hits its usage limit, the same Claude Code thread carries on, on a second account. An example thread: turn 41 is served by the primary account; turn 42 gets a 429 from the primary, so the primary is held and the request retried on the fallback; turns 43 and 44 are served by the fallback; at turn 58 the hold has ended and the primary serves again.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#171d29"/></linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#56606d"/></marker>
+    <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b041"/></marker>
+  </defs>
+  <rect width="1280" height="600" rx="20" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <g transform="translate(80 118) scale(5)" fill="none" stroke="#f0f3f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12C9 12 9 5 13 5h6"/>
+      <path d="M5 12c4 0 4 7 8 7h6"/>
+      <circle cx="5" cy="12" r="1.9" fill="#f0f3f6" stroke="none"/>
+      <circle cx="19" cy="5" r="1.9" fill="#f0f3f6" stroke="none"/>
+      <circle cx="19" cy="19" r="3" fill="#f5b041" stroke="none"/>
+    </g>
+    <text x="78" y="330" font-size="76" font-weight="700" fill="#f0f3f6" letter-spacing="-1.5">Fallback</text>
+    <text x="80" y="382" font-size="28" fill="#c9d1d9">Same thread, second account.</text>
+    <text x="80" y="424" font-size="18" fill="#8b949e">Primary first. Fallback on a 429.</text>
+    <rect x="80" y="462" width="210" height="34" rx="17" fill="#1f2632" stroke="#30363d"/>
+    <text x="185.0" y="484" font-size="15" fill="#c9d1d9" text-anchor="middle">Selected machines only</text>
+    <rect x="302" y="462" width="226" height="34" rx="17" fill="#1f2632" stroke="#30363d"/>
+    <text x="415.0" y="484" font-size="15" fill="#c9d1d9" text-anchor="middle">Tokens stay on the server</text>
+    <rect x="600" y="70" width="620" height="460" rx="18" fill="#121823" stroke="#2a313c"/>
+    <text x="632" y="112" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">CLAUDE CODE REQUEST</text>
+    <text x="1000" y="112" font-size="13" font-weight="600" fill="#8b949e" letter-spacing="1.6">SERVED BY</text>
+    <rect x="632" y="134" width="350" height="56" rx="12" fill="#1c2330"/>
+    <text x="650" y="157" font-size="11" font-weight="600" fill="#8b949e" letter-spacing="1.2">TURN 41</text>
+    <text x="650" y="177" font-size="14" fill="#e6edf3">Primary is under its limit</text>
+    <path d="M992 162h22m-7-6 7 6-7 6" stroke="#4b5563" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1028" y="146" width="164" height="32" rx="16" fill="#1f2632" stroke="#30363d"/>
+    <text x="1110" y="167" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Primary</text>
+    <rect x="632" y="208" width="350" height="56" rx="12" fill="#1c2330" stroke="#f5b041"/>
+    <text x="650" y="231" font-size="11" font-weight="600" fill="#8b949e" letter-spacing="1.2">TURN 42</text>
+    <text x="650" y="251" font-size="14" fill="#e6edf3">Primary returns 429: hold it, retry here</text>
+    <path d="M992 236h22m-7-6 7 6-7 6" stroke="#4b5563" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1028" y="220" width="164" height="32" rx="16" fill="#f5b041" stroke="#f5b041"/>
+    <text x="1110" y="241" font-size="14" font-weight="600" fill="#1a1205" text-anchor="middle">Fallback</text>
+    <rect x="632" y="282" width="350" height="56" rx="12" fill="#1c2330"/>
+    <text x="650" y="305" font-size="11" font-weight="600" fill="#8b949e" letter-spacing="1.2">TURN 43</text>
+    <text x="650" y="325" font-size="14" fill="#e6edf3">Primary still held</text>
+    <path d="M992 310h22m-7-6 7 6-7 6" stroke="#4b5563" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1028" y="294" width="164" height="32" rx="16" fill="#f5b041" stroke="#f5b041"/>
+    <text x="1110" y="315" font-size="14" font-weight="600" fill="#1a1205" text-anchor="middle">Fallback</text>
+    <rect x="632" y="356" width="350" height="56" rx="12" fill="#1c2330"/>
+    <text x="650" y="379" font-size="11" font-weight="600" fill="#8b949e" letter-spacing="1.2">TURN 44</text>
+    <text x="650" y="399" font-size="14" fill="#e6edf3">Fallback keeps the thread going</text>
+    <path d="M992 384h22m-7-6 7 6-7 6" stroke="#4b5563" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1028" y="368" width="164" height="32" rx="16" fill="#f5b041" stroke="#f5b041"/>
+    <text x="1110" y="389" font-size="14" font-weight="600" fill="#1a1205" text-anchor="middle">Fallback</text>
+    <rect x="632" y="430" width="350" height="56" rx="12" fill="#1c2330"/>
+    <text x="650" y="453" font-size="11" font-weight="600" fill="#8b949e" letter-spacing="1.2">TURN 58</text>
+    <text x="650" y="473" font-size="14" fill="#e6edf3">Hold ended: back to the primary</text>
+    <path d="M992 458h22m-7-6 7 6-7 6" stroke="#4b5563" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1028" y="442" width="164" height="32" rx="16" fill="#1f2632" stroke="#30363d"/>
+    <text x="1110" y="463" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Primary</text>
+    <text x="632" y="512" font-size="11" fill="#6e7681">Illustration: one thread across a 5-hour limit, on a machine you selected.</text>
+  </g>
+</svg>
