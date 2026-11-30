@@ -6,6 +6,10 @@ All notable changes to Claude Fallback are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- When both accounts are limited, the `429` returned to Claude Code now carries the earliest hold-until across the two accounts (`retry-after`, `anthropic-ratelimit-unified-reset`, and the `-5h-` status/reset), so BB's provider retry fires when the first account is usable again instead of at the last account's later reset. When both holds are already active the proxy answers locally without a doomed upstream request. Status and `lastError` report that both accounts are limited and when the earliest frees up.
+
 ## [0.1.0]
 
 ### Added
