@@ -5,8 +5,18 @@ const base: EnvConfig = { enabled: true, hostIds: ["host-personal"], hasPrimary:
 const PATH = "/api/v1/plugins/fallback/http";
 
 describe("decideEnv", () => {
-  it("injects the four vars for an allowlisted host", () => {
+  it("sends the hub token as a header by default, keeping the claude.ai login", () => {
     const env = decideEnv("host-personal", base, PATH);
+    expect(Object.fromEntries(env.map((e) => [e.name, e.value]))).toEqual({
+      ANTHROPIC_BASE_URL: { serverPath: PATH },
+      ANTHROPIC_CUSTOM_HEADERS: "x-fallback-hub: hub",
+      ENABLE_TOOL_SEARCH: "true",
+      _CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL: "1",
+    });
+  });
+
+  it("uses ANTHROPIC_AUTH_TOKEN when keepClaudeAiLogin is off", () => {
+    const env = decideEnv("host-personal", { ...base, keepClaudeAiLogin: false }, PATH);
     expect(Object.fromEntries(env.map((e) => [e.name, e.value]))).toEqual({
       ANTHROPIC_BASE_URL: { serverPath: PATH },
       ANTHROPIC_AUTH_TOKEN: "hub",

@@ -15,6 +15,7 @@ const STATE_KEY = "hold-state";
 interface StoredConfig {
   enabled: boolean;
   hostIds: string[];
+  keepClaudeAiLogin: boolean;
 }
 
 export default async function plugin(bb: BbPluginApi) {
@@ -41,6 +42,7 @@ export default async function plugin(bb: BbPluginApi) {
     return {
       enabled: raw?.enabled === true,
       hostIds: Array.isArray(raw?.hostIds) ? raw.hostIds.filter((id): id is string => typeof id === "string") : [],
+      keepClaudeAiLogin: raw?.keepClaudeAiLogin !== false,
     };
   };
   const writeConfig = (config: StoredConfig) => bb.storage.kv.set(CONFIG_KEY, config);
@@ -82,6 +84,7 @@ export default async function plugin(bb: BbPluginApi) {
         hasPrimary: !!secrets.primaryToken,
         hasFallback: !!secrets.fallbackToken,
         hubToken: secrets.hubToken ?? null,
+        keepClaudeAiLogin: stored.keepClaudeAiLogin,
       },
       proxyBasePath(bb.pluginId),
     );
@@ -165,6 +168,22 @@ export default async function plugin(bb: BbPluginApi) {
           async run() {
             await writeConfig({ ...(await readConfig()), enabled: false });
             return { exitCode: 0, stdout: "Fallback routing disabled. Restart threads to return to their local login." };
+          },
+        }),
+        connectors: cliCommand({
+          summary: "Keep the claude.ai login (and its connectors) on routed machines: on (default) or off",
+          positionals: [{ name: "mode", description: "on or off" }],
+          async run({ positionals }) {
+            const mode = String(positionals.mode ?? "").toLowerCase();
+            if (mode !== "on" && mode !== "off") throw new PluginCliError('Use "on" or "off"', { code: "bad_mode" });
+            await writeConfig({ ...(await readConfig()), keepClaudeAiLogin: mode === "on" });
+            return {
+              exitCode: 0,
+              stdout:
+                mode === "on"
+                  ? "Hub token now sent as a header; the claude.ai login and its connectors stay. Restart threads to pick it up."
+                  : "Hub token now sent as ANTHROPIC_AUTH_TOKEN; claude.ai connectors are off on routed machines. Restart threads to pick it up.",
+            };
           },
         }),
         "hosts list": cliCommand({

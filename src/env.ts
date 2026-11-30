@@ -7,6 +7,8 @@ export interface EnvConfig {
   hasPrimary: boolean;
   hasFallback: boolean;
   hubToken: string | null;
+  /** Send the hub token as a header and leave the claude.ai login in place, so claude.ai connectors keep loading. */
+  keepClaudeAiLogin?: boolean;
 }
 
 export interface EnvEntry {
@@ -14,6 +16,8 @@ export interface EnvEntry {
   value: string | { serverPath: string };
   reason: string;
 }
+
+export const HUB_HEADER = "x-fallback-hub";
 
 export function proxyBasePath(pluginId: string): string {
   return `/api/v1/plugins/${pluginId}/http`;
@@ -29,11 +33,20 @@ export function decideEnv(hostId: string, config: EnvConfig, basePath: string): 
       value: { serverPath: basePath },
       reason: "Routed through the Fallback proxy (selected machine)",
     },
-    {
-      name: "ANTHROPIC_AUTH_TOKEN",
-      value: config.hubToken,
-      reason: "Fallback hub token; the real Claude tokens stay on the server",
-    },
+    config.keepClaudeAiLogin === false
+      ? {
+          name: "ANTHROPIC_AUTH_TOKEN",
+          value: config.hubToken,
+          reason: "Fallback hub token; the real Claude tokens stay on the server",
+        }
+      : {
+          // ANTHROPIC_AUTH_TOKEN counts as an auth source and makes Claude Code
+          // switch off claude.ai connectors (Drive, Gmail, ElevenLabs...). A custom
+          // header carries the hub token without replacing the claude.ai login.
+          name: "ANTHROPIC_CUSTOM_HEADERS",
+          value: `${HUB_HEADER}: ${config.hubToken}`,
+          reason: "Fallback hub token as a header; keeps the claude.ai login so connectors load",
+        },
     {
       name: "ENABLE_TOOL_SEARCH",
       value: "true",

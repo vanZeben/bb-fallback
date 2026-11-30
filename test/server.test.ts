@@ -35,11 +35,11 @@ describe("plugin wiring", () => {
     expect((await host.harness.runCli(["hosts", "add", PERSONAL])).exitCode).toBe(0);
     const entries = await env(host, PERSONAL);
     expect(entries.map((e) => e.name).sort()).toEqual(
-      ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ENABLE_TOOL_SEARCH", "_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL"],
+      ["ANTHROPIC_BASE_URL", "ANTHROPIC_CUSTOM_HEADERS", "ENABLE_TOOL_SEARCH", "_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL"],
     );
     expect(entries.find((e) => e.name === "ANTHROPIC_BASE_URL")?.value).toEqual({ serverPath: "/api/v1/plugins/fallback/http" });
-    const hub = entries.find((e) => e.name === "ANTHROPIC_AUTH_TOKEN")?.value as string;
-    expect(hub).toMatch(/^[0-9a-f]{64}$/);
+    const hub = entries.find((e) => e.name === "ANTHROPIC_CUSTOM_HEADERS")?.value as string;
+    expect(hub).toMatch(/^x-fallback-hub: [0-9a-f]{64}$/);
     expect(await env(host, WORK)).toEqual([]); // the work machine is untouched
     await host.harness.runCli(["disable"]);
     expect(await env(host, PERSONAL)).toEqual([]);

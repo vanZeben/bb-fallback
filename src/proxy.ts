@@ -58,6 +58,10 @@ export function tokenMatches(presented: string | null, expected: string | null):
 }
 
 export function presentedToken(headers: Headers): string | null {
+  // Header mode: the hub token rides in x-fallback-hub and Authorization carries
+  // the machine's own claude.ai login, which is never forwarded upstream.
+  const hub = headers.get("x-fallback-hub");
+  if (hub !== null && hub.trim() !== "") return hub.trim();
   const auth = headers.get("authorization");
   if (auth !== null) {
     const match = /^Bearer\s+(.+)$/iu.exec(auth.trim());
